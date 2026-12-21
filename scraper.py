@@ -22,7 +22,6 @@ YESTERDAY_FILE = "data-yesterday.json"
 LOG_FILE = "logs.json"
 
 WAIT_MS = 8000
-
 LOG_DAYS = 30
 
 
@@ -34,21 +33,47 @@ def now_iso():
     return datetime.now(timezone.utc).isoformat()
 
 
-def load_json(path, default=None):
+def empty_data():
+    return {
+        "last_updated": None,
+        "count": 0,
+        "posts": []
+    }
 
-    if default is None:
-        default = {}
+
+def empty_logs():
+    return {
+        "last_updated": None,
+        "count": 0,
+        "logs": []
+    }
+
+
+def load_json(path, default):
 
     if not os.path.exists(path):
-        return default
+        return default.copy()
 
     try:
         with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
+
+            content = f.read().strip()
+
+            if not content:
+                return default.copy()
+
+            data = json.loads(content)
+
+            if not isinstance(data, dict):
+                return default.copy()
+
+            return data
 
     except Exception as e:
-        print(f"JSON読み込みエラー: {path}", e)
-        return default
+
+        print(f"JSON読み込みエラー: {path}: {e}")
+
+        return default.copy()
 
 
 def save_json(path, data):
@@ -56,6 +81,7 @@ def save_json(path, data):
     temp_file = path + ".tmp"
 
     with open(temp_file, "w", encoding="utf-8") as f:
+
         json.dump(
             data,
             f,
@@ -64,6 +90,33 @@ def save_json(path, data):
         )
 
     os.replace(temp_file, path)
+
+
+# ============================================================
+# JSONファイル初期化
+# ============================================================
+
+def initialize_files():
+
+    files = [
+        (OUTPUT_FILE, empty_data()),
+        (YESTERDAY_FILE, empty_data()),
+        (LOG_FILE, empty_logs())
+    ]
+
+    for path, default in files:
+
+        if not os.path.exists(path):
+
+            save_json(path, default)
+
+            print(f"新規作成: {path}")
+
+        elif os.path.getsize(path) == 0:
+
+            save_json(path, default)
+
+            print(f"空ファイルを初期化: {path}")
 
 
 # ============================================================
@@ -97,7 +150,8 @@ def parse_card(card):
         text = card.inner_text()
 
     except Exception as e:
-        print("カードのinner_text取得失敗:", e)
+
+        print("カード取得失敗:", e)
         return None
 
     print()
@@ -176,9 +230,7 @@ def get_card_url(card):
 
         links = card.locator("a")
 
-        count = links.count()
-
-        for i in range(count):
+        for i in range(links.count()):
 
             try:
 
@@ -217,217 +269,295 @@ def scrape_profile(profile_url):
 
         print("Playwright起動")
 
-        browser = p.chromium.launch(headless=True)
+        browser = p.chromium.launch(
+            headless=True
+        )
 
-        page = browser.new_page(
-            viewport={
-                "width": 1280,
-                "height": 2000
-            },
-            user_agent=(
-                "Mozilla/5.0 "
-                "(Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 "
-                "(KHTML, like Gecko) "
-                "Chrome/120.0.0.0 "
-                "Safari/537.36"
+        try:
+
+            page = browser.new_page(
+                viewport={
+                    "width": 1280,
+                    "height": 2000
+                },
+                user_agent=(
+                    "Mozilla/5.0 "
+                    "(Windows NT 10.0; Win64; x64) "
+                    "AppleWebKit/537.36 "
+                    "(KHTML, like Gecko) "
+                    "Chrome/120.0.0.0 "
+                    "Safari/537.36"
+                )
             )
-        )
 
-        print("プロフィールページ:", profile_url)
+            print("プロフィールページ:", profile_url)
 
-        page.goto(
-            profile_url,
-            wait_until="domcontentloaded",
-            timeout=60000
-        )
+            page.goto(
+                profile_url,
+                wait_until="domcontentloaded",
+                timeout=60000
+            )
 
-        print(f"{WAIT_MS / 1000:.1f}秒待機...")
+            print(f"{WAIT_MS / 1000:.1f}秒待機...")
 
-        page.wait_for_timeout(WAIT_MS)
+            page.wait_for_timeout(WAIT_MS)
 
-        container = page.locator(
-            "div.bubble-element.Group.baTcwaH1"
-        ).first
+            container = page.locator(
+                "div.bubble-element.Group.baTcwaH1"
+            ).first
 
-        container.wait_for(
-            state="visible",
-            timeout=30000
-        )
+            container.wait_for(
+                state="visible",
+                timeout=30000
+            )
 
-        print("作品一覧コンテナ取得成功")
+            print("作品一覧コンテナ取得成功")
 
-        cards = container.locator(
-            "div.clickable-element"
-        )
+            cards = container.locator(
+                "div.clickable-element"
+            )
 
-        card_count = cards.count()
+            card_count = cards.count()
 
-        print("作品カード数:", card_count)
+            print("作品カード数:", card_count)
 
-        for index in range(card_count):
+            for index in range(card_count):
 
-            print(f"\nCARD {index + 1} / {card_count}")
+                print(f"\nCARD {index + 1} / {card_count}")
 
-            try:
+                try:
 
-                card = cards.nth(index)
+                    card = cards.nth(index)
 
-                parsed = parse_card(card)
+                    parsed = parse_card(card)
 
-                if not parsed:
-                    continue
+                    if not parsed:
+                        continue
 
-                url = get_card_url(card)
+                    url = get_card_url(card)
 
-                parsed["url"] = url
+                    parsed["url"] = url
 
-                parsed["key"] = (
-                    url if url else parsed["title"]
+                    parsed["key"] = (
+                        url if url else parsed["title"]
+                    )
+
+                    results.append(parsed)
+
+                    print("取得:", parsed)
+
+                except Exception as e:
+
+                    print("カード処理失敗:", e)
+
+            # カードが存在するのに全件解析失敗した場合は中断
+            if card_count > 0 and not results:
+
+                raise RuntimeError(
+                    "作品カードは存在しますが、全件の解析に失敗しました。"
                 )
 
-                results.append(parsed)
+        finally:
 
-                print("取得:", parsed)
-
-            except Exception as e:
-
-                print("カード処理失敗:", e)
-
-        browser.close()
+            browser.close()
 
     return results
 
 
 # ============================================================
-# 前回データ保存
+# 作品識別
 # ============================================================
 
-def backup_yesterday():
+def create_post_map(posts):
 
-    old_data = load_json(OUTPUT_FILE, None)
+    return {
+        post.get("key") or post.get("title"): post
+        for post in posts
+    }
 
-    if old_data is None:
 
-        print("前回データなし。初回実行です。")
+# ============================================================
+# 昨日データ更新
+# ============================================================
+
+def update_yesterday(old_data, today_data):
+
+    yesterday = load_json(
+        YESTERDAY_FILE,
+        empty_data()
+    )
+
+    yesterday_posts = yesterday.get("posts", [])
+
+    # 昨日のJSONが空なら今日のデータを入れる
+    if not yesterday_posts:
+
+        print("昨日データが空です。今日の情報を保存します。")
 
         save_json(
             YESTERDAY_FILE,
-            {
-                "last_updated": None,
-                "count": 0,
-                "posts": []
-            }
+            today_data
         )
 
-        return {
-            "last_updated": None,
-            "count": 0,
-            "posts": []
-        }
+        return
 
-    save_json(YESTERDAY_FILE, old_data)
+    # 通常は前回のdata.jsonを保存
+    save_json(
+        YESTERDAY_FILE,
+        old_data
+    )
 
-    print("前回データを保存:", YESTERDAY_FILE)
-
-    return old_data
+    print("前回データを昨日データとして保存しました。")
 
 
 # ============================================================
 # ログ記録
 # ============================================================
 
-def update_logs(old_posts, new_posts):
+def update_logs(old_posts, new_posts, has_baseline=True):
 
-    logs = load_json(
+    logs_data = load_json(
         LOG_FILE,
-        {
-            "last_updated": None,
-            "count": 0,
-            "logs": []
-        }
+        empty_logs()
     )
 
-    if not isinstance(logs.get("logs"), list):
-        logs["logs"] = []
+    logs = logs_data.get("logs", [])
+
+    if not isinstance(logs, list):
+        logs = []
 
     now = datetime.now(timezone.utc)
 
-    old_map = {
-        post.get("key", post.get("title")): post
-        for post in old_posts
-    }
+    old_map = create_post_map(old_posts)
+    new_map = create_post_map(new_posts)
 
     new_logs = []
 
-    for post in new_posts:
+    # --------------------------------------------------------
+    # 初回実行
+    # --------------------------------------------------------
 
-        key = post.get("key", post.get("title"))
+    if not has_baseline:
 
-        old = old_map.get(key)
+        print("比較元データがありません。初回登録として記録を開始します。")
 
-        # 初回登録作品は比較しない
-        if old is None:
-            continue
+    else:
 
-        old_like = old.get("like", 0)
-        old_views = old.get("views", 0)
+        # ----------------------------------------------------
+        # 新規作品・更新作品
+        # ----------------------------------------------------
 
-        new_like = post.get("like", 0)
-        new_views = post.get("views", 0)
+        for key, post in new_map.items():
 
-        like_diff = new_like - old_like
-        views_diff = new_views - old_views
+            old = old_map.get(key)
 
-        # 変化なし
-        if like_diff == 0 and views_diff == 0:
-            continue
+            # 新規作品
+            if old is None:
 
-        changes = []
+                log = {
+                    "timestamp": now.isoformat(),
+                    "event": "created",
+                    "key": key,
+                    "title": post.get("title"),
+                    "url": post.get("url"),
+                    "changes": []
+                }
 
-        if like_diff != 0:
+                new_logs.append(log)
 
-            changes.append({
-                "type": "like",
-                "before": old_like,
-                "after": new_like,
-                "change": like_diff
-            })
+                print("新規作品:", post.get("title"))
 
-        if views_diff != 0:
+                continue
 
-            changes.append({
-                "type": "views",
-                "before": old_views,
-                "after": new_views,
-                "change": views_diff
-            })
+            # ------------------------------------------------
+            # いいね・閲覧数の変化
+            # ------------------------------------------------
 
-        log = {
-            "timestamp": now.isoformat(),
-            "key": key,
-            "title": post.get("title"),
-            "url": post.get("url"),
-            "changes": changes
-        }
+            old_like = old.get("like", 0)
+            old_views = old.get("views", 0)
 
-        new_logs.append(log)
+            new_like = post.get("like", 0)
+            new_views = post.get("views", 0)
 
-        print(
-            f"変化検出: {post.get('title')} "
-            f"いいね={like_diff:+} "
-            f"閲覧={views_diff:+}"
-        )
+            changes = []
 
-    # 新しいログを追加
-    logs["logs"].extend(new_logs)
+            like_diff = new_like - old_like
+            views_diff = new_views - old_views
 
+            if like_diff != 0:
+
+                changes.append({
+                    "type": "like",
+                    "before": old_like,
+                    "after": new_like,
+                    "change": like_diff
+                })
+
+            if views_diff != 0:
+
+                changes.append({
+                    "type": "views",
+                    "before": old_views,
+                    "after": new_views,
+                    "change": views_diff
+                })
+
+            if changes:
+
+                log = {
+                    "timestamp": now.isoformat(),
+                    "event": "updated",
+                    "key": key,
+                    "title": post.get("title"),
+                    "url": post.get("url"),
+                    "changes": changes
+                }
+
+                new_logs.append(log)
+
+                print(
+                    f"更新: {post.get('title')} "
+                    f"いいね={like_diff:+} "
+                    f"閲覧={views_diff:+}"
+                )
+
+        # ----------------------------------------------------
+        # 削除作品
+        # ----------------------------------------------------
+
+        for key, post in old_map.items():
+
+            if key in new_map:
+                continue
+
+            log = {
+                "timestamp": now.isoformat(),
+                "event": "deleted",
+                "key": key,
+                "title": post.get("title"),
+                "url": post.get("url"),
+                "changes": []
+            }
+
+            new_logs.append(log)
+
+            print("削除作品:", post.get("title"))
+
+    # --------------------------------------------------------
+    # ログ追加
+    # --------------------------------------------------------
+
+    logs.extend(new_logs)
+
+    # --------------------------------------------------------
     # 過去30日間だけ残す
+    # --------------------------------------------------------
+
     cutoff = now - timedelta(days=LOG_DAYS)
 
     filtered_logs = []
 
-    for log in logs["logs"]:
+    for log in logs:
 
         try:
 
@@ -441,26 +571,29 @@ def update_logs(old_posts, new_posts):
         except Exception:
             continue
 
-    # 新しい順に並べる
+    # 新しい順
     filtered_logs.sort(
         key=lambda x: x["timestamp"],
         reverse=True
     )
 
-    logs = {
+    result = {
         "last_updated": now.isoformat(),
         "count": len(filtered_logs),
         "logs": filtered_logs
     }
 
-    save_json(LOG_FILE, logs)
+    save_json(
+        LOG_FILE,
+        result
+    )
 
     print()
-    print("ログ保存完了:", LOG_FILE)
-    print("今回の変化:", len(new_logs))
-    print("保存中のログ:", len(filtered_logs))
+    print("ログ保存完了")
+    print("今回追加:", len(new_logs))
+    print("合計:", len(filtered_logs))
 
-    return logs
+    return result
 
 
 # ============================================================
@@ -475,7 +608,10 @@ def save_latest(posts):
         "posts": posts
     }
 
-    save_json(OUTPUT_FILE, data)
+    save_json(
+        OUTPUT_FILE,
+        data
+    )
 
     return data
 
@@ -486,45 +622,80 @@ def save_latest(posts):
 
 def main():
 
-    started_at = now_iso()
-
     print("=" * 70)
     print("ChanPro プロフィール作品スクレイピング")
     print("=" * 70)
 
-    print("開始時刻:", started_at)
+    started_at = now_iso()
+
+    print("開始:", started_at)
 
     # --------------------------------------------------------
-    # 1. 前回データをバックアップ
+    # 1. ファイル初期化
     # --------------------------------------------------------
 
-    old_data = backup_yesterday()
+    initialize_files()
+
+    # --------------------------------------------------------
+    # 2. 前回データ読み込み
+    # --------------------------------------------------------
+
+    old_data = load_json(
+        OUTPUT_FILE,
+        empty_data()
+    )
 
     old_posts = old_data.get("posts", [])
 
-    # --------------------------------------------------------
-    # 2. スクレイピング
-    # --------------------------------------------------------
+    has_baseline = bool(old_posts)
 
-    posts = scrape_profile(PROFILE_URL)
+    print("前回作品数:", len(old_posts))
 
     # --------------------------------------------------------
-    # 3. ログ更新
+    # 3. スクレイピング
+    # --------------------------------------------------------
+
+    posts = scrape_profile(
+        PROFILE_URL
+    )
+
+    # --------------------------------------------------------
+    # 4. 今日のデータ作成
+    # --------------------------------------------------------
+
+    today_data = {
+        "last_updated": now_iso(),
+        "count": len(posts),
+        "posts": posts
+    }
+
+    # --------------------------------------------------------
+    # 5. 昨日データ更新
+    # --------------------------------------------------------
+
+    update_yesterday(
+        old_data,
+        today_data
+    )
+
+    # --------------------------------------------------------
+    # 6. ログ更新
     # --------------------------------------------------------
 
     update_logs(
         old_posts,
-        posts
+        posts,
+        has_baseline=has_baseline
     )
 
     # --------------------------------------------------------
-    # 4. 最新データ保存
+    # 7. 最新データ保存
     # --------------------------------------------------------
 
     data = save_latest(posts)
 
     # --------------------------------------------------------
-    # 5. 結果表示
+    # 8. 結果表示
     # --------------------------------------------------------
 
     print()
