@@ -33,14 +33,16 @@ jobs:
         run: |
           python scraper.py
 
-      - name: Commit data.json
+
+      - name: Commit JSON files
         run: |
           git config user.name github-actions
           git config user.email github-actions@github.com
 
-          git add data.json
+          git add data.json data-yesterday.json logs.json
 
           git diff --staged --quiet || (
-            git commit -m "update data.json (30min interval)"
+            git commit -m "update scraper JSON data"
             git push
           )
+
