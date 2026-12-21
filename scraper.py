@@ -1,7 +1,8 @@
+
 import json
 import re
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 from playwright.sync_api import sync_playwright
 
@@ -17,8 +18,12 @@ PROFILE_URL = (
 )
 
 OUTPUT_FILE = "data.json"
+YESTERDAY_FILE = "data-yesterday.json"
+LOG_FILE = "logs.json"
 
 WAIT_MS = 8000
+
+LOG_DAYS = 30
 
 
 # ============================================================
@@ -29,19 +34,43 @@ def now_iso():
     return datetime.now(timezone.utc).isoformat()
 
 
+def load_json(path, default=None):
+
+    if default is None:
+        default = {}
+
+    if not os.path.exists(path):
+        return default
+
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+
+    except Exception as e:
+        print(f"JSON読み込みエラー: {path}", e)
+        return default
+
+
+def save_json(path, data):
+
+    temp_file = path + ".tmp"
+
+    with open(temp_file, "w", encoding="utf-8") as f:
+        json.dump(
+            data,
+            f,
+            ensure_ascii=False,
+            indent=2
+        )
+
+    os.replace(temp_file, path)
+
+
 # ============================================================
 # 数字解析
 # ============================================================
 
 def parse_number(text):
-    """
-    文字列から数字だけを取得する。
-
-    例:
-        "1,234" -> 1234
-        "1234"  -> 1234
-        ""      -> None
-    """
 
     if text is None:
         return None
@@ -72,15 +101,10 @@ def parse_card(card):
         return None
 
     print()
-    print("--------------------------------------------------")
+    print("-" * 50)
     print("CARD TEXT")
-    print("--------------------------------------------------")
+    print("-" * 50)
     print(text)
-    print("--------------------------------------------------")
-
-    # --------------------------------------------------------
-    # 行分割
-    # --------------------------------------------------------
 
     lines = [
         line.strip()
@@ -91,23 +115,16 @@ def parse_card(card):
     if not lines:
         return None
 
-    # --------------------------------------------------------
-    # 不要な行を除外
-    # --------------------------------------------------------
-
     cleaned_lines = []
 
     for line in lines:
 
-        # ログイン
         if line == "ログイン":
             continue
 
-        # Lv.10 / Lv.5 など
         if re.fullmatch(r"Lv\.\s*\d+", line):
             continue
 
-        # 不要文字
         if line == "みなと":
             continue
 
@@ -116,15 +133,7 @@ def parse_card(card):
     if not cleaned_lines:
         return None
 
-    # --------------------------------------------------------
-    # タイトル
-    # --------------------------------------------------------
-
     title = cleaned_lines[0]
-
-    # --------------------------------------------------------
-    # 数字だけの行
-    # --------------------------------------------------------
 
     numbers = []
 
@@ -135,10 +144,6 @@ def parse_card(card):
         if number is not None:
             numbers.append(number)
 
-    # --------------------------------------------------------
-    # いいね / 閲覧数
-    # --------------------------------------------------------
-
     if len(numbers) >= 2:
 
         like = numbers[0]
@@ -146,7 +151,6 @@ def parse_card(card):
 
     elif len(numbers) == 1:
 
-        # いいね0の場合、いいねの数字が表示されない
         like = 0
         views = numbers[0]
 
@@ -157,10 +161,7 @@ def parse_card(card):
 
     return {
         "title": title,
-
-        # ★ LINE通知側に合わせて like
         "like": like,
-
         "views": views
     }
 
@@ -188,14 +189,10 @@ def get_card_url(card):
 
                 href = href.strip()
 
-                # 相対URL
                 if href.startswith("/"):
                     href = "https://chanpro.jp" + href
 
-                if href.startswith("https://"):
-                    return href
-
-                if href.startswith("http://"):
+                if href.startswith(("https://", "http://")):
                     return href
 
             except Exception:
@@ -218,14 +215,9 @@ def scrape_profile(profile_url):
 
     with sync_playwright() as p:
 
-        print()
-        print("=" * 70)
         print("Playwright起動")
-        print("=" * 70)
 
-        browser = p.chromium.launch(
-            headless=True
-        )
+        browser = p.chromium.launch(headless=True)
 
         page = browser.new_page(
             viewport={
@@ -242,13 +234,7 @@ def scrape_profile(profile_url):
             )
         )
 
-        # ----------------------------------------------------
-        # ページアクセス
-        # ----------------------------------------------------
-
-        print()
-        print("プロフィールページ:")
-        print(profile_url)
+        print("プロフィールページ:", profile_url)
 
         page.goto(
             profile_url,
@@ -256,19 +242,9 @@ def scrape_profile(profile_url):
             timeout=60000
         )
 
-        print()
-        print(
-            f"{WAIT_MS / 1000:.1f}秒待機..."
-        )
+        print(f"{WAIT_MS / 1000:.1f}秒待機...")
 
         page.wait_for_timeout(WAIT_MS)
-
-        # ----------------------------------------------------
-        # 作品一覧コンテナ
-        # ----------------------------------------------------
-
-        print()
-        print("作品一覧コンテナを検索...")
 
         container = page.locator(
             "div.bubble-element.Group.baTcwaH1"
@@ -281,101 +257,42 @@ def scrape_profile(profile_url):
 
         print("作品一覧コンテナ取得成功")
 
-        # ----------------------------------------------------
-        # 作品カード
-        # ----------------------------------------------------
-
         cards = container.locator(
             "div.clickable-element"
         )
 
         card_count = cards.count()
 
-        print()
-        print("=" * 70)
-        print(
-            f"作品カード数: {card_count}"
-        )
-        print("=" * 70)
-
-        # ----------------------------------------------------
-        # 各カード
-        # ----------------------------------------------------
+        print("作品カード数:", card_count)
 
         for index in range(card_count):
 
-            print()
-            print("#" * 70)
-            print(
-                f"CARD {index + 1} / {card_count}"
-            )
-            print("#" * 70)
+            print(f"\nCARD {index + 1} / {card_count}")
 
             try:
 
                 card = cards.nth(index)
 
-                # ------------------------------------------------
-                # カード解析
-                # ------------------------------------------------
-
                 parsed = parse_card(card)
 
                 if not parsed:
-                    print("解析できなかったためスキップ")
                     continue
-
-                # ------------------------------------------------
-                # URL取得
-                # ------------------------------------------------
 
                 url = get_card_url(card)
 
                 parsed["url"] = url
 
-                # ------------------------------------------------
-                # 識別キー
-                # ------------------------------------------------
-
-                if url:
-                    parsed["key"] = url
-
-                else:
-                    parsed["key"] = parsed["title"]
-
-                # ------------------------------------------------
-                # 結果追加
-                # ------------------------------------------------
+                parsed["key"] = (
+                    url if url else parsed["title"]
+                )
 
                 results.append(parsed)
 
-                print()
-                print("取得結果")
-                print(
-                    f"タイトル : {parsed['title']}"
-                )
-                print(
-                    f"いいね   : {parsed['like']}"
-                )
-                print(
-                    f"閲覧数   : {parsed['views']}"
-                )
-                print(
-                    f"URL      : {parsed['url']}"
-                )
-                print(
-                    f"KEY      : {parsed['key']}"
-                )
+                print("取得:", parsed)
 
             except Exception as e:
 
-                print()
-                print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
-                print(
-                    f"CARD {index + 1} 処理失敗"
-                )
-                print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
-                print(e)
+                print("カード処理失敗:", e)
 
         browser.close()
 
@@ -383,10 +300,174 @@ def scrape_profile(profile_url):
 
 
 # ============================================================
-# JSON保存
+# 前回データ保存
 # ============================================================
 
-def save_json(posts):
+def backup_yesterday():
+
+    old_data = load_json(OUTPUT_FILE, None)
+
+    if old_data is None:
+
+        print("前回データなし。初回実行です。")
+
+        save_json(
+            YESTERDAY_FILE,
+            {
+                "last_updated": None,
+                "count": 0,
+                "posts": []
+            }
+        )
+
+        return {
+            "last_updated": None,
+            "count": 0,
+            "posts": []
+        }
+
+    save_json(YESTERDAY_FILE, old_data)
+
+    print("前回データを保存:", YESTERDAY_FILE)
+
+    return old_data
+
+
+# ============================================================
+# ログ記録
+# ============================================================
+
+def update_logs(old_posts, new_posts):
+
+    logs = load_json(
+        LOG_FILE,
+        {
+            "last_updated": None,
+            "count": 0,
+            "logs": []
+        }
+    )
+
+    if not isinstance(logs.get("logs"), list):
+        logs["logs"] = []
+
+    now = datetime.now(timezone.utc)
+
+    old_map = {
+        post.get("key", post.get("title")): post
+        for post in old_posts
+    }
+
+    new_logs = []
+
+    for post in new_posts:
+
+        key = post.get("key", post.get("title"))
+
+        old = old_map.get(key)
+
+        # 初回登録作品は比較しない
+        if old is None:
+            continue
+
+        old_like = old.get("like", 0)
+        old_views = old.get("views", 0)
+
+        new_like = post.get("like", 0)
+        new_views = post.get("views", 0)
+
+        like_diff = new_like - old_like
+        views_diff = new_views - old_views
+
+        # 変化なし
+        if like_diff == 0 and views_diff == 0:
+            continue
+
+        changes = []
+
+        if like_diff != 0:
+
+            changes.append({
+                "type": "like",
+                "before": old_like,
+                "after": new_like,
+                "change": like_diff
+            })
+
+        if views_diff != 0:
+
+            changes.append({
+                "type": "views",
+                "before": old_views,
+                "after": new_views,
+                "change": views_diff
+            })
+
+        log = {
+            "timestamp": now.isoformat(),
+            "key": key,
+            "title": post.get("title"),
+            "url": post.get("url"),
+            "changes": changes
+        }
+
+        new_logs.append(log)
+
+        print(
+            f"変化検出: {post.get('title')} "
+            f"いいね={like_diff:+} "
+            f"閲覧={views_diff:+}"
+        )
+
+    # 新しいログを追加
+    logs["logs"].extend(new_logs)
+
+    # 過去30日間だけ残す
+    cutoff = now - timedelta(days=LOG_DAYS)
+
+    filtered_logs = []
+
+    for log in logs["logs"]:
+
+        try:
+
+            timestamp = datetime.fromisoformat(
+                log["timestamp"].replace("Z", "+00:00")
+            )
+
+            if timestamp >= cutoff:
+                filtered_logs.append(log)
+
+        except Exception:
+            continue
+
+    # 新しい順に並べる
+    filtered_logs.sort(
+        key=lambda x: x["timestamp"],
+        reverse=True
+    )
+
+    logs = {
+        "last_updated": now.isoformat(),
+        "count": len(filtered_logs),
+        "logs": filtered_logs
+    }
+
+    save_json(LOG_FILE, logs)
+
+    print()
+    print("ログ保存完了:", LOG_FILE)
+    print("今回の変化:", len(new_logs))
+    print("保存中のログ:", len(filtered_logs))
+
+    return logs
+
+
+# ============================================================
+# 最新データ保存
+# ============================================================
+
+def save_latest(posts):
 
     data = {
         "last_updated": now_iso(),
@@ -394,25 +475,7 @@ def save_json(posts):
         "posts": posts
     }
 
-    temp_file = OUTPUT_FILE + ".tmp"
-
-    with open(
-        temp_file,
-        "w",
-        encoding="utf-8"
-    ) as f:
-
-        json.dump(
-            data,
-            f,
-            ensure_ascii=False,
-            indent=2
-        )
-
-    os.replace(
-        temp_file,
-        OUTPUT_FILE
-    )
+    save_json(OUTPUT_FILE, data)
 
     return data
 
@@ -425,74 +488,69 @@ def main():
 
     started_at = now_iso()
 
-    print()
     print("=" * 70)
     print("ChanPro プロフィール作品スクレイピング")
     print("=" * 70)
 
-    print()
-    print(
-        f"開始時刻: {started_at}"
-    )
-
-    print()
-    print(
-        f"URL: {PROFILE_URL}"
-    )
+    print("開始時刻:", started_at)
 
     # --------------------------------------------------------
-    # スクレイピング
+    # 1. 前回データをバックアップ
     # --------------------------------------------------------
 
-    posts = scrape_profile(
-        PROFILE_URL
-    )
+    old_data = backup_yesterday()
+
+    old_posts = old_data.get("posts", [])
 
     # --------------------------------------------------------
-    # JSON保存
+    # 2. スクレイピング
     # --------------------------------------------------------
 
-    data = save_json(
+    posts = scrape_profile(PROFILE_URL)
+
+    # --------------------------------------------------------
+    # 3. ログ更新
+    # --------------------------------------------------------
+
+    update_logs(
+        old_posts,
         posts
     )
 
     # --------------------------------------------------------
-    # 結果
+    # 4. 最新データ保存
     # --------------------------------------------------------
 
-    print()
+    data = save_latest(posts)
+
+    # --------------------------------------------------------
+    # 5. 結果表示
+    # --------------------------------------------------------
+
     print()
     print("=" * 70)
     print("スクレイピング完了")
     print("=" * 70)
 
-    print(
-        f"SCRAPED COUNT : {data['count']}"
-    )
-
-    print(
-        f"UPDATED       : {data['last_updated']}"
-    )
+    print("SCRAPED COUNT:", data["count"])
+    print("UPDATED:", data["last_updated"])
 
     print()
     print("取得作品:")
 
-    for index, post in enumerate(
-        posts,
-        start=1
-    ):
+    for index, post in enumerate(posts, start=1):
 
         print(
-            f"{index}. "
-            f"{post['title']} "
+            f"{index}. {post['title']} "
             f"/ いいね={post['like']} "
             f"/ 閲覧={post['views']}"
         )
 
     print()
-    print(
-        f"{OUTPUT_FILE} 保存完了"
-    )
+    print("保存ファイル:")
+    print("- data.json")
+    print("- data-yesterday.json")
+    print("- logs.json")
 
     print("=" * 70)
 
