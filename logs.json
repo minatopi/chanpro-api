@@ -1,7 +1,37 @@
 {
-  "last_updated": "2026-12-23T00:15:28.476070+00:00",
-  "count": 6,
+  "last_updated": "2026-12-24T00:04:20.581799+00:00",
+  "count": 8,
   "logs": [
+    {
+      "timestamp": "2026-12-24T00:04:20.581799+00:00",
+      "event": "updated",
+      "key": "「chanpro-gather(ちゃんプロ専用投稿サイト)」",
+      "title": "「chanpro-gather(ちゃんプロ専用投稿サイト)」",
+      "url": null,
+      "changes": [
+        {
+          "type": "views",
+          "before": 1147,
+          "after": 1148,
+          "change": 1
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-12-24T00:04:20.581799+00:00",
+      "event": "updated",
+      "key": "「チャットボックスのポイントのランキング　top10」",
+      "title": "「チャットボックスのポイントのランキング　top10」",
+      "url": null,
+      "changes": [
+        {
+          "type": "views",
+          "before": 274,
+          "after": 275,
+          "change": 1
+        }
+      ]
+    },
     {
       "timestamp": "2026-12-23T00:15:28.476070+00:00",
       "event": "updated",
