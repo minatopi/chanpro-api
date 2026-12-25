@@ -1,7 +1,37 @@
 {
-  "last_updated": "2026-12-24T23:59:53.505694+00:00",
-  "count": 8,
+  "last_updated": "2026-12-25T05:46:18.028075+00:00",
+  "count": 10,
   "logs": [
+    {
+      "timestamp": "2026-12-25T05:46:18.028075+00:00",
+      "event": "updated",
+      "key": "「chanpro-gather(ちゃんプロ専用投稿サイト)」",
+      "title": "「chanpro-gather(ちゃんプロ専用投稿サイト)」",
+      "url": null,
+      "changes": [
+        {
+          "type": "views",
+          "before": 1148,
+          "after": 1149,
+          "change": 1
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T05:46:18.028075+00:00",
+      "event": "updated",
+      "key": "「画面共有プログラム（実験）【完全AI生成】」",
+      "title": "「画面共有プログラム（実験）【完全AI生成】」",
+      "url": null,
+      "changes": [
+        {
+          "type": "views",
+          "before": 73,
+          "after": 74,
+          "change": 1
+        }
+      ]
+    },
     {
       "timestamp": "2026-12-24T00:04:20.581799+00:00",
       "event": "updated",
