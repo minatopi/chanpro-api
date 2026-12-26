@@ -1,7 +1,43 @@
 {
-  "last_updated": "2026-12-25T23:48:56.246566+00:00",
-  "count": 13,
+  "last_updated": "2026-12-26T05:18:56.543854+00:00",
+  "count": 15,
   "logs": [
+    {
+      "timestamp": "2026-12-26T05:18:56.543854+00:00",
+      "event": "updated",
+      "key": "「chanpro-gather(ちゃんプロ専用投稿サイト)」",
+      "title": "「chanpro-gather(ちゃんプロ専用投稿サイト)」",
+      "url": null,
+      "changes": [
+        {
+          "type": "like",
+          "before": 106,
+          "after": 111,
+          "change": 5
+        },
+        {
+          "type": "views",
+          "before": 1152,
+          "after": 1172,
+          "change": 20
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T05:18:56.543854+00:00",
+      "event": "updated",
+      "key": "「サウンドプログラム一覧」",
+      "title": "「サウンドプログラム一覧」",
+      "url": null,
+      "changes": [
+        {
+          "type": "views",
+          "before": 11,
+          "after": 12,
+          "change": 1
+        }
+      ]
+    },
     {
       "timestamp": "2026-12-25T23:48:56.246566+00:00",
       "event": "updated",
