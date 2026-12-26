@@ -1,7 +1,67 @@
 {
-  "last_updated": "2026-12-26T05:18:56.543854+00:00",
-  "count": 15,
+  "last_updated": "2026-12-26T23:29:06.575697+00:00",
+  "count": 19,
   "logs": [
+    {
+      "timestamp": "2026-12-26T23:29:06.575697+00:00",
+      "event": "updated",
+      "key": "「chanpro-gather(ちゃんプロ専用投稿サイト)」",
+      "title": "「chanpro-gather(ちゃんプロ専用投稿サイト)」",
+      "url": null,
+      "changes": [
+        {
+          "type": "views",
+          "before": 1172,
+          "after": 1177,
+          "change": 5
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T23:29:06.575697+00:00",
+      "event": "updated",
+      "key": "「チャットボックスのポイントのランキング　top10」",
+      "title": "「チャットボックスのポイントのランキング　top10」",
+      "url": null,
+      "changes": [
+        {
+          "type": "views",
+          "before": 275,
+          "after": 276,
+          "change": 1
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T23:29:06.575697+00:00",
+      "event": "updated",
+      "key": "「ライブ2D」",
+      "title": "「ライブ2D」",
+      "url": null,
+      "changes": [
+        {
+          "type": "views",
+          "before": 45,
+          "after": 46,
+          "change": 1
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T23:29:06.575697+00:00",
+      "event": "updated",
+      "key": "「サウンドプログラム一覧」",
+      "title": "「サウンドプログラム一覧」",
+      "url": null,
+      "changes": [
+        {
+          "type": "views",
+          "before": 12,
+          "after": 13,
+          "change": 1
+        }
+      ]
+    },
     {
       "timestamp": "2026-12-26T05:18:56.543854+00:00",
       "event": "updated",
