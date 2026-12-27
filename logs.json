@@ -1,7 +1,37 @@
 {
-  "last_updated": "2026-12-26T23:29:06.575697+00:00",
-  "count": 19,
+  "last_updated": "2026-12-27T05:05:03.825349+00:00",
+  "count": 21,
   "logs": [
+    {
+      "timestamp": "2026-12-27T05:05:03.825349+00:00",
+      "event": "updated",
+      "key": "「chanpro-gather(ちゃんプロ専用投稿サイト)」",
+      "title": "「chanpro-gather(ちゃんプロ専用投稿サイト)」",
+      "url": null,
+      "changes": [
+        {
+          "type": "views",
+          "before": 1177,
+          "after": 1178,
+          "change": 1
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-12-27T05:05:03.825349+00:00",
+      "event": "updated",
+      "key": "「AIvsAIのAI人狼！」",
+      "title": "「AIvsAIのAI人狼！」",
+      "url": null,
+      "changes": [
+        {
+          "type": "views",
+          "before": 52,
+          "after": 53,
+          "change": 1
+        }
+      ]
+    },
     {
       "timestamp": "2026-12-26T23:29:06.575697+00:00",
       "event": "updated",
