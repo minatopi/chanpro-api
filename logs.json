@@ -1,7 +1,37 @@
 {
-  "last_updated": "2026-12-29T02:51:39.711273+00:00",
-  "count": 30,
+  "last_updated": "2026-12-30T01:15:23.765288+00:00",
+  "count": 32,
   "logs": [
+    {
+      "timestamp": "2026-12-30T01:15:23.765288+00:00",
+      "event": "updated",
+      "key": "「buttonを使った電卓(修正)」",
+      "title": "「buttonを使った電卓(修正)」",
+      "url": null,
+      "changes": [
+        {
+          "type": "views",
+          "before": 238,
+          "after": 239,
+          "change": 1
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-12-30T01:15:23.765288+00:00",
+      "event": "updated",
+      "key": "「chanpro-gather(ちゃんプロ専用投稿サイト)」",
+      "title": "「chanpro-gather(ちゃんプロ専用投稿サイト)」",
+      "url": null,
+      "changes": [
+        {
+          "type": "views",
+          "before": 1187,
+          "after": 1191,
+          "change": 4
+        }
+      ]
+    },
     {
       "timestamp": "2026-12-29T02:51:39.711273+00:00",
       "event": "updated",
